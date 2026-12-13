@@ -18,7 +18,8 @@ from ledgerclean.store import doctor as doctor_store
 
 app = typer.Typer(
     name="ledgerclean",
-    help="Safe inventory, diagnostics, and cleanup planning for Ledgerwerk external stores.",
+    help="Safe inventory, diagnostics, and cleanup planning for "
+    "Ledgerwerk external stores.",
     no_args_is_help=True,
 )
 git_app = typer.Typer(help="Inspect Git storage separately from working-tree storage.")
@@ -68,7 +69,7 @@ def status(
     """Show top-level storage usage and conservative classification."""
     try:
         entries = inventory_store(root)
-    except Exception as exc:
+    except Exception as exc:  # noqa: BLE001
         _fail(exc)
     payload = {
         "schema_version": 1,
@@ -114,7 +115,7 @@ def projects(
     """List Ledgercore-owned mount bindings discovered in the store."""
     try:
         mounts = discover_mounts(root)
-    except Exception as exc:
+    except Exception as exc:  # noqa: BLE001
         _fail(exc)
     payload = {
         "schema_version": 1,
@@ -167,7 +168,7 @@ def largest(
             key=lambda item: item.apparent_bytes,
             reverse=True,
         )[:limit]
-    except Exception as exc:
+    except Exception as exc:  # noqa: BLE001
         _fail(exc)
     payload = {
         "schema_version": 1,
@@ -201,7 +202,7 @@ def doctor(
     """Check store identity, ownership markers, legacy paths, and unknown paths."""
     try:
         findings = doctor_store(root)
-    except Exception as exc:
+    except Exception as exc:  # noqa: BLE001
         _fail(exc)
     payload = {
         "schema_version": 1,
@@ -251,7 +252,8 @@ def plan_cleanup(
         bool,
         typer.Option(
             "--include-legacy",
-            help="Add legacy-looking top-level directories as quarantine-only candidates.",
+            help="Add legacy-looking top-level directories as "
+            "quarantine-only candidates.",
         ),
     ] = False,
     as_json: Annotated[
@@ -267,7 +269,7 @@ def plan_cleanup(
             include_legacy=include_legacy,
         )
         plan_path = write_plan(plan, output)
-    except Exception as exc:
+    except Exception as exc:  # noqa: BLE001
         _fail(exc)
     if as_json:
         _json_print(plan)
@@ -314,7 +316,7 @@ def apply_cleanup(
             yes=yes,
             quarantine_root=quarantine_root,
         )
-    except Exception as exc:
+    except Exception as exc:  # noqa: BLE001
         _fail(exc)
     if as_json:
         _json_print(result)

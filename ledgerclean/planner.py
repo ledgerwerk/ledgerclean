@@ -97,7 +97,8 @@ def build_plan(
                     root=root,
                     category="legacy",
                     allowed_actions=("quarantine",),
-                    reason="legacy-looking top-level directory; MVP allows quarantine only",
+                    reason="legacy-looking top-level directory; "
+                    "MVP allows quarantine only",
                 )
             )
 
@@ -129,7 +130,7 @@ def write_plan(plan: dict[str, Any], path: Path) -> Path:
 def load_plan(path: Path) -> dict[str, Any]:
     data = json.loads(path.expanduser().read_text(encoding="utf-8"))
     if not isinstance(data, dict):
-        raise ValueError("cleanup plan must contain a JSON object")
+        raise ValueError("cleanup plan must contain a JSON object")  # noqa: TRY004
     if data.get("schema_version") != PLAN_SCHEMA_VERSION:
         raise ValueError("unsupported cleanup plan schema")
     if data.get("kind") != "ledgerclean-plan":
@@ -170,7 +171,7 @@ def apply_plan(
 
     candidates = plan.get("candidates")
     if not isinstance(candidates, list):
-        raise ValueError("plan candidates must be a list")
+        raise ValueError("plan candidates must be a list")  # noqa: TRY004
 
     run_stamp = utc_now().strftime("%Y%m%dT%H%M%SZ")
     qroot = (quarantine_root or _default_quarantine_root()).expanduser().resolve()
@@ -180,7 +181,7 @@ def apply_plan(
     validated: list[tuple[dict[str, Any], Path]] = []
     for raw in candidates:
         if not isinstance(raw, dict):
-            raise ValueError("invalid candidate entry")
+            raise ValueError("invalid candidate entry")  # noqa: TRY004
         relative = str(raw.get("relative_path") or "")
         if not relative:
             raise ValueError("candidate has no relative_path")

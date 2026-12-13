@@ -114,7 +114,7 @@ def classify_top_level(
         return "canonical"
     lower = name.lower()
     if path.is_dir() and (
-        lower.endswith("-backups") or lower == "backups" or lower.endswith("_backups")
+        lower.endswith(("-backups", "_backups")) or lower == "backups"
     ):
         return "backup"
     if path.is_dir() and lower in LEGACY_TOP_LEVEL_NAMES:
@@ -183,7 +183,8 @@ def doctor(root: Path) -> list[Finding]:
                 Finding(
                     "warning",
                     "binding-noncanonical-path",
-                    "Binding is valid but not located at <root>/<tool>/<project_uuid>/<mount>.",
+                    "Binding is valid but not located at "
+                    "<root>/<tool>/<project_uuid>/<mount>.",
                     mount.path,
                 )
             )
@@ -203,7 +204,8 @@ def doctor(root: Path) -> list[Finding]:
                 Finding(
                     "warning",
                     "legacy-top-level",
-                    "Directory looks like legacy Ledgerwerk storage; review before quarantine.",
+                    "Directory looks like legacy Ledgerwerk storage; "
+                    "review before quarantine.",
                     entry.path,
                 )
             )
@@ -212,7 +214,8 @@ def doctor(root: Path) -> list[Finding]:
                 Finding(
                     "info",
                     "backup-top-level",
-                    "Backup container found; ledgerclean can plan age-based cleanup of its direct children.",
+                    "Backup container found; ledgerclean can plan age-based cleanup "
+                    "of its direct children.",
                     entry.path,
                 )
             )
