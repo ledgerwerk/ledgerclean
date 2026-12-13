@@ -1,0 +1,18 @@
+schema_version = 3
+
+[project]
+uuid = "ffed52fa-b733-4484-951e-2ee7aedcba96"
+name = "ledgerclean"
+
+[ledgers.taskledger.mounts.data]
+storage = "external"
+root = "../ledger"
+
+[ledgers.taskledger.mounts.runtime]
+storage = "user-data"
+
+[ledgers.taskledger.mounts.logs]
+storage = "user-data"
+
+[ledgers.taskledger.mounts.indexes]
+storage = "cache"
