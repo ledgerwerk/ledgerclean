@@ -8,6 +8,11 @@ Taskledger/Planledger/etc. record semantics.
 For the MVP:
 
 - Ledgercore markers are authoritative.
+- Active external bindings are discovered only in canonical Ledgercore mount slots. Markers
+  in backups, legacy trees, retained migration artifacts, and nested payload are ignored for
+  active validation, not thereby safe to delete.
+- `projects` lists only trusted canonical external mounts, not every marker physically
+  under the store.
 - Canonical bound mounts are read-only.
 - Backup cleanup is limited to aged direct children of explicit backup containers.
 - Legacy-looking top-level directories may only be quarantined.
@@ -28,6 +33,8 @@ Keep these boundaries:
 The next major feature should be a provider protocol rather than importing downstream
 private storage modules. Taskledger is the first provider candidate because it already
 has a public reference-aware maintenance API.
+Do not add downstream-private filename heuristics for staging or backup cleanup. Tool-owned
+cleanup belongs behind its public provider API.
 
 ## Packaging constraints
 

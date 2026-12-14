@@ -20,8 +20,9 @@ CLI (Typer/Rich/JSON)
 ## Trust model
 
 The external store marker (`.ledger-store.toml`) proves that a root is intended to be a
-Ledgerwerk external store. A `.ledger-project.toml` marker proves ownership of one
-resolved mount. Directory names are hints only.
+Ledgerwerk external store. Ledgercore's `.ledger-project.toml` parser is authoritative for
+mount identity, while directory shape only scopes which markers are inspected; directory
+names alone are not ownership proof.
 
 A canonical external mount has the form:
 
@@ -30,6 +31,15 @@ A canonical external mount has the form:
 ```
 
 and its binding must agree on tool, project UUID, mount, and `storage = "external"`.
+
+Active discovery inspects markers only at
+`<store>/<tool>/<project_uuid>/<mount>/.ledger-project.toml`, with Ledgercore token-shaped
+tool and mount names and a UUID-shaped project directory. It does not follow symlinks or
+recurse below a mount slot. A mount is trusted only when its parsed binding agrees with the
+slot identity and declares `storage = "external"`. Markers in backups, legacy trees,
+retained migration/staging artifacts, or nested payload are ignored for active validation,
+but ignoring them does not make their paths safe to delete. `projects` lists only these
+active canonical mounts.
 
 ## Cleanup model
 
@@ -85,3 +95,5 @@ class MaintenanceProvider(Protocol):
 Providers should be registered by entry point rather than by importing private modules.
 Taskledger is the first target because its public maintenance API already performs
 reference-aware garbage-collection previews.
+
+Do not infer tool-owned staging or backup semantics from private directory names. Those cleanup rules belong behind the owning tool's public provider API.

@@ -28,7 +28,8 @@ def test_plan_only_aged_backup_children_by_default(store: Path) -> None:
     _age(old, 120)
 
     plan = build_plan(store, older_than_days=90)
-
+    plan = build_plan(store, older_than_days=90)
+    assert plan["kind"] == "ledgerclean-plan"
     assert plan["candidate_count"] == 1
     assert plan["candidates"][0]["relative_path"] == "taskledger-backups/old-backup"
     assert "taskledger" not in {item["relative_path"] for item in plan["candidates"]}
@@ -51,6 +52,7 @@ def test_apply_quarantine_moves_candidate(store: Path, tmp_path: Path) -> None:
     quarantine = tmp_path / "quarantine"
     result = apply_plan(plan, quarantine_root=quarantine)
 
+    assert result["kind"] == "ledgerclean-apply-result"
     assert result["candidate_count"] == 1
     assert not old.exists()
     moved = list(quarantine.rglob("x"))
@@ -100,3 +102,52 @@ def test_apply_rejects_candidate_replaced_by_symlink(
 
     with pytest.raises(ValueError, match="became a symlink"):
         apply_plan(plan, quarantine_root=tmp_path / "quarantine")
+
+
+def test_apply_rejects_path_traversal_before_mutation(
+    store: Path, tmp_path: Path
+) -> None:
+    outside = store.parent / "outside"
+    outside.mkdir()
+    victim = outside / "victim"
+    victim.write_text("keep", encoding="utf-8")
+    plan = build_plan(store)
+    plan["candidates"] = [
+        {
+            "relative_path": "../outside/victim",
+            "allowed_actions": ["quarantine"],
+            "fingerprint": "not-checked",
+        }
+    ]
+    quarantine = tmp_path / "quarantine"
+
+    with pytest.raises(ValueError, match="escapes store root"):
+        apply_plan(plan, quarantine_root=quarantine)
+
+    assert victim.read_text(encoding="utf-8") == "keep"
+    assert not quarantine.exists()
+
+
+def test_apply_rejects_symlink_parent_escape_before_mutation(
+    store: Path, tmp_path: Path
+) -> None:
+    outside = tmp_path / "outside"
+    outside.mkdir()
+    victim = outside / "victim"
+    victim.write_text("keep", encoding="utf-8")
+    (store / "linked").symlink_to(outside, target_is_directory=True)
+    plan = build_plan(store)
+    plan["candidates"] = [
+        {
+            "relative_path": "linked/victim",
+            "allowed_actions": ["quarantine"],
+            "fingerprint": "not-checked",
+        }
+    ]
+    quarantine = tmp_path / "quarantine"
+
+    with pytest.raises(ValueError, match="escapes store root"):
+        apply_plan(plan, quarantine_root=quarantine)
+
+    assert victim.read_text(encoding="utf-8") == "keep"
+    assert not quarantine.exists()

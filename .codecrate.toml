@@ -1,10 +1,10 @@
 [codecrate]
-output = "context_taskledger.md"
+output = "context_ledgerclean.md"
 keep_docstrings = true
 dedupe = true
 respect_gitignore = true
 # exclude = ["*/.venv/*", "integration_tests", "examples", "docs"]
-gitignore_allow = ["taskledger/_version.py"]
+gitignore_allow = ["ledgerclean/_version.py"]
 exclude = ["*/.venv/*", "integration_tests", "todo.md"]
 include = ["**/*.py", "**/*.toml", "**/*.rst", "**/*.md", "**/*.typed", "**/*.js", "**/*.css", "**/*.html", "**/*.conf"]
 split_max_chars = 5000000

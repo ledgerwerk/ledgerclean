@@ -2,10 +2,16 @@
 
 Safe inventory, diagnostics, and reviewed cleanup planning for Ledgerwerk external stores.
 
-`ledgerclean` is deliberately conservative. Ledgercore ownership markers are authoritative:
-canonical data is discovered through `.ledger-store.toml` and `.ledger-project.toml`, not
-through directory-name guesses. The MVP never proposes deletion of Ledgercore-bound
+`ledgerclean` is deliberately conservative. Ledgercore ownership markers are authoritative,
+and canonical data is discovered through `.ledger-store.toml` and `.ledger-project.toml`,
+not through directory-name guesses. The MVP never proposes deletion of Ledgercore-bound
 canonical mounts.
+
+Ledgerclean validates active external bindings only at canonical Ledgercore external-mount
+slots (`<store>/<tool>/<project_uuid>/<mount>`). Markers inside backups, legacy trees,
+retained migration artifacts, or nested payload are outside active binding discovery.
+Ignoring those markers does not make their paths safe to delete. The `projects` command
+lists only trusted canonical external mounts, not every marker physically under the store.
 
 ## MVP goals
 
@@ -21,7 +27,8 @@ canonical mounts.
 
 This is intentionally not yet a universal garbage collector for Taskledger, Planledger,
 Verdictledger, Releaseledger, or other tools. Tool-owned canonical cleanup belongs behind
-explicit provider APIs in a later version.
+explicit provider APIs in a later version. Tool-owned staging or backup cleanup must use a
+public provider API rather than filename heuristics.
 
 ## Safety model
 
@@ -29,7 +36,7 @@ The MVP follows these rules:
 
 1. A valid Ledgercore external-store marker is required before store operations.
 2. `.ledger-project.toml` bindings are parsed through Ledgercore.
-3. Valid canonical mounts are never cleanup candidates.
+3. Trusted active canonical external mounts are never cleanup candidates.
 4. Symlinks are not followed and are never cleanup candidates.
 5. `plan` is side-effect free except for writing its JSON plan file.
 6. `apply` re-fingerprints all candidates before the first mutation.
@@ -122,7 +129,7 @@ Each apply run writes an audit JSON record below the platform state directory fo
 
 `status` classifies only the store's direct children:
 
-- `canonical`: contains one or more valid Ledgercore external mount bindings;
+- `canonical`: contains one or more trusted active canonical external mounts;
 - `backup`: backup container by conservative naming rule;
 - `legacy`: known old top-level naming pattern, but not proven obsolete;
 - `git`: `.git` metadata;

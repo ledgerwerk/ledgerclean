@@ -65,6 +65,10 @@ class MountInfo:
     def valid(self) -> bool:
         return self.error is None
 
+    @property
+    def active_external(self) -> bool:
+        return self.error is None and self.storage == "external" and self.canonical_path
+
     def to_dict(self) -> dict[str, object]:
         return {
             "marker": str(self.marker),

@@ -21,6 +21,7 @@ app = typer.Typer(
     help="Safe inventory, diagnostics, and cleanup planning for "
     "Ledgerwerk external stores.",
     no_args_is_help=True,
+    invoke_without_command=True,
 )
 git_app = typer.Typer(help="Inspect Git storage separately from working-tree storage.")
 app.add_typer(git_app, name="git")
@@ -71,12 +72,14 @@ def status(
         entries = inventory_store(root)
     except Exception as exc:  # noqa: BLE001
         _fail(exc)
+    apparent_bytes = sum(e.usage.apparent_bytes for e in entries)
+    physical_bytes = sum(e.usage.physical_bytes for e in entries)
     payload = {
         "schema_version": 1,
         "kind": "ledgerclean-status",
         "store_root": str(validate_store(root)),
-        "apparent_bytes": sum(e.usage.apparent_bytes for e in entries),
-        "physical_bytes": sum(e.usage.physical_bytes for e in entries),
+        "apparent_bytes": apparent_bytes,
+        "physical_bytes": physical_bytes,
         "entries": [e.to_dict() for e in entries],
     }
     if as_json:
@@ -100,8 +103,8 @@ def status(
         )
     console.print(table)
     console.print(
-        f"Total: {human_bytes(int(payload['apparent_bytes']))} apparent, "
-        f"{human_bytes(int(payload['physical_bytes']))} physical"
+        f"Total: {human_bytes(apparent_bytes)} apparent, "
+        f"{human_bytes(physical_bytes)} physical"
     )
 
 

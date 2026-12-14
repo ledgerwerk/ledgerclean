@@ -1,11 +1,12 @@
 from __future__ import annotations
 
-import os
+import re
+import uuid
 from collections import Counter
 from pathlib import Path
 
-from ledgercore import read_storage_binding, validate_external_store
 from ledgercore.errors import StorageBindingError
+from ledgercore.storage_binding import read_storage_binding, validate_external_store
 
 from ledgerclean.fs import scan_usage
 from ledgerclean.models import EntryKind, Finding, MountInfo, StoreEntry
@@ -35,28 +36,46 @@ def validate_store(root: Path) -> Path:
     return root
 
 
-def _marker_paths(root: Path) -> list[Path]:
+_TOKEN_RE = re.compile(r"^[a-z][a-z0-9-]*$")
+
+
+def _is_real_dir(path: Path) -> bool:
+    return not path.is_symlink() and path.is_dir()
+
+
+def _is_token(name: str) -> bool:
+    return _TOKEN_RE.fullmatch(name) is not None
+
+
+def _is_uuid_name(name: str) -> bool:
+    try:
+        uuid.UUID(name)
+    except ValueError:
+        return False
+    return True
+
+
+def _canonical_marker_paths(root: Path) -> list[Path]:
     markers: list[Path] = []
-    for current, dirnames, filenames in os.walk(root, followlinks=False):
-        current_path = Path(current)
-        kept: list[str] = []
-        for name in dirnames:
-            child = current_path / name
-            if child.is_symlink() or name == ".git":
+    for tool_dir in root.iterdir():
+        if not _is_real_dir(tool_dir) or not _is_token(tool_dir.name):
+            continue
+        for project_dir in tool_dir.iterdir():
+            if not _is_real_dir(project_dir) or not _is_uuid_name(project_dir.name):
                 continue
-            kept.append(name)
-        dirnames[:] = kept
-        if ".ledger-project.toml" in filenames:
-            marker = current_path / ".ledger-project.toml"
-            if not marker.is_symlink():
-                markers.append(marker)
-    return markers
+            for mount_dir in project_dir.iterdir():
+                if not _is_real_dir(mount_dir) or not _is_token(mount_dir.name):
+                    continue
+                marker = mount_dir / ".ledger-project.toml"
+                if marker.is_symlink() or marker.is_file():
+                    markers.append(marker)
+    return sorted(markers)
 
 
 def discover_mounts(root: Path) -> list[MountInfo]:
     root = validate_store(root)
     result: list[MountInfo] = []
-    for marker in _marker_paths(root):
+    for marker in _canonical_marker_paths(root):
         mount_path = marker.parent
         relative = mount_path.relative_to(root).as_posix()
         try:
@@ -126,12 +145,14 @@ def inventory_store(root: Path) -> list[StoreEntry]:
     root = validate_store(root)
     mounts = discover_mounts(root)
     binding_counts: Counter[str] = Counter(
-        mount.tool for mount in mounts if mount.valid and mount.tool is not None
+        mount.tool
+        for mount in mounts
+        if mount.active_external and mount.tool is not None
     )
     result: list[StoreEntry] = []
     for child in sorted(root.iterdir(), key=lambda p: p.name):
         if child.is_symlink():
-            kind = "unknown"
+            kind: EntryKind = "unknown"
         else:
             kind = classify_top_level(child, tool_binding_counts=binding_counts)
         result.append(
